@@ -348,10 +348,9 @@ firmware.
   effort, temperature, and fault state at the control rate. `0x7019` is read once during activation
   only to establish the safe initial hold position; it is not polled and cannot overwrite runtime
   state. Parameter reads remain available to separate diagnostic tools.
-- The protocol supports optional read-only state interfaces `faulted`, `feedback_age` (seconds
-  since the last CAN status), and `motor_mode` (the status mode, not the `run_mode` parameter).
-  Before the first status arrives, `faulted` is 1, `feedback_age` is infinite, and `motor_mode`
-  is unavailable. Republishing joint states does not refresh the CAN feedback timestamp.
+- Joint state interfaces are `position`, `velocity`, `effort`, and `temperature`.
+  Fault decoding/logging and pre-enable readiness checks remain in place. There is no additional
+  runtime guard that deactivates the component based on motor fault, feedback age, or motor mode.
 - All MIT commands are clamped to the model-specific limits. Position is additionally constrained
   to the joint limits and to a configurable maximum step.
 - J1-J3 are configured as RS-06, J4-J6 as RS-00, all with host ID `0xFD`.
@@ -380,11 +379,9 @@ ros2 launch rebot_arm_rs_bringup mock.launch.py
 Run `colcon` from the ROS 2 workspace root rather than from one of its parent directories; this
 prevents package discovery from scanning unrelated Python sources.
 
-If startup reports `unsupported RobStride state interface: faulted`, rebuild
-`rebot_robstride_protocol` and source `install/setup.bash` before restarting the launch.
-With `--symlink-install`, Xacro changes become visible immediately while the C++ plugin still
-requires compilation; updating only the description can leave the model and driver incompatible.
-The same applies when adding `feedback_age` or `motor_mode` to a downstream model.
+After changing the C++ plugin, rebuild `rebot_robstride_protocol`, source `install/setup.bash`,
+and restart launch. With `--symlink-install`, Xacro changes are immediate, but C++ plugin changes
+still require compilation. Hardware descriptions must use the supported joint state interfaces.
 
 ## Launch and operate
 

@@ -73,9 +73,7 @@ void RobStrideProtocol::configure(
     }
     for (const auto &interface_name : configuration.state_interfaces) {
       if (interface_name != "position" && interface_name != "velocity" &&
-          interface_name != "effort" && interface_name != "temperature" &&
-          interface_name != "faulted" && interface_name != "feedback_age" &&
-          interface_name != "motor_mode") {
+          interface_name != "effort" && interface_name != "temperature") {
         throw std::invalid_argument(
             configuration.name +
             " has unsupported RobStride state interface: " + interface_name);
@@ -547,20 +545,6 @@ bool RobStrideProtocol::get_state(const std::string &device_name,
   const auto *device = find_by_name(device_name);
   if (device == nullptr) {
     return false;
-  }
-  if (interface_name == "feedback_age") {
-    value = device->status_received
-        ? std::chrono::duration<double>(std::chrono::steady_clock::now() - device->last_status).count()
-        : std::numeric_limits<double>::infinity();
-    return true;
-  }
-  if (interface_name == "faulted") {
-    value = !device->status_received || device->faulted ? 1.0 : 0.0;
-    return true;
-  }
-  if (interface_name == "motor_mode" && device->status_received) {
-    value = device->mode_state;
-    return true;
   }
   if (interface_name == "position" && device->position_valid) {
     value = device->position;

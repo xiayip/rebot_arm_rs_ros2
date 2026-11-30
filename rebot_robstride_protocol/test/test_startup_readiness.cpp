@@ -1,7 +1,6 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
-#include <cmath>
 #include <stdexcept>
 
 #include "rebot_robstride_protocol/robstride_protocol.hpp"
@@ -19,7 +18,7 @@ protected:
     shared_can_interface::v1::DeviceConfiguration device;
     device.name = "joint4";
     device.command_interfaces = {"position", "kp", "kd"};
-    device.state_interfaces = {"position", "temperature", "faulted", "feedback_age", "motor_mode"};
+    device.state_interfaces = {"position", "temperature"};
     device.parameters = {{"motor_id", "4"},  {"model", "rs-00"},
                          {"direction", "1"}, {"offset", "0"},
                          {"mit_kp", "50"},   {"mit_kd", "5"}};
@@ -64,28 +63,6 @@ TEST_F(StartupReadiness, ZeroStartupRepliesCannotEnable) {
     status(ms, 0, 0);
   EXPECT_FALSE(ready(101));
   EXPECT_THROW(protocol.enable_sequence(), std::runtime_error);
-}
-
-TEST_F(StartupReadiness, ReadOnlyHealthTracksFaultModeAndActualStatusAge) {
-  double value = 0;
-  ASSERT_TRUE(protocol.get_state("joint4", "faulted", value));
-  EXPECT_EQ(value, 1.0); // Missing feedback is never healthy.
-  ASSERT_TRUE(protocol.get_state("joint4", "feedback_age", value));
-  EXPECT_FALSE(std::isfinite(value));
-  start = Clock::now() - 1s;
-  status(0, 2, 780, 32767, 0x12);
-  ASSERT_TRUE(protocol.get_state("joint4", "faulted", value));
-  EXPECT_EQ(value, 1.0);
-  ASSERT_TRUE(protocol.get_state("joint4", "motor_mode", value));
-  EXPECT_EQ(value, 2.0);
-  ASSERT_TRUE(protocol.get_state("joint4", "feedback_age", value));
-  EXPECT_GE(value, 1.0); // Republished joint states cannot make this fresh.
-  start = Clock::now();
-  status(0, 2, 890);
-  ASSERT_TRUE(protocol.get_state("joint4", "faulted", value));
-  EXPECT_EQ(value, 0.0); // Temperature alone is not a hardware overtemperature bit.
-  ASSERT_TRUE(protocol.get_state("joint4", "temperature", value));
-  EXPECT_DOUBLE_EQ(value, 89.0);
 }
 
 TEST_F(StartupReadiness, ZeroToStableFeedbackReproducesColdCapture) {

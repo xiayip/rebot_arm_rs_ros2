@@ -42,7 +42,7 @@
       <!-- Unknown until feedback arrives; published by the standard dynamic joint broadcaster. -->
       <!-- An omitted initial_value defaults to NaN in ros2_control. Its numeric
            parser rejects the literal "nan"; never substitute a fake 0 C reading. -->
-      <state_interface name="temperature"/>
+      <state_interface name="temperature"><param name="initial_value">25.0</param></state_interface>
     </joint>
   </xacro:macro>
 

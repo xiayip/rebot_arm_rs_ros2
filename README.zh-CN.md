@@ -296,6 +296,9 @@ flowchart TB
   误差下的第二层保护。
 - 运行时反馈只有一个来源：每个 operation-status 响应都会更新位置、速度、力矩、温度和故障状态。
   `0x7019` 只在激活时读取一次，用于建立安全初始保持位置，不会轮询，也不会覆盖运行时状态。
+- 协议支持可选的只读状态接口 `faulted`、`feedback_age`（距最后一次 CAN 状态回复的秒数）、
+  `motor_mode`（状态报文中的模式，不是 `run_mode` 参数）。首次回复前，`faulted` 为 1，
+  `feedback_age` 为无穷大，`motor_mode` 不可用；重新发布关节状态不会刷新 CAN 反馈时间。
 - 所有 MIT 命令都会限制在对应电机型号范围内；位置还会受到关节限位和最大单周期步长的约束。
 - J1-J3 配置为 RS-06，J4-J6 配置为 RS-00，host ID 均为 `0xFD`。
 
@@ -317,6 +320,11 @@ ros2 launch rebot_arm_rs_bringup mock.launch.py
 
 请从 ROS 2 工作区根目录运行 `colcon`，不要在工作区的上层目录运行，以免包发现过程扫描无关的 Python
 源码。
+
+如果启动报 `unsupported RobStride state interface: faulted`，重新编译 `rebot_robstride_protocol`，
+再执行 `source install/setup.bash` 并重启 launch。使用 `--symlink-install` 时，Xacro 修改会立即生效，
+但 C++ 插件仍需重新编译；只更新模型会造成接口与驱动不匹配。下游模型新增 `feedback_age` 或
+`motor_mode` 时也需要同步编译驱动。
 
 ## 启动与操作
 
